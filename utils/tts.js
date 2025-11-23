@@ -14,11 +14,12 @@ export class TTSPlayer {
      * Play text using TTS
      * @param {string} text - The text to speak
      * @param {Object} options - TTS options
-     * @param {string} options.lang - Language code (default: 'en-US')
-     * @param {number} options.rate - Speech rate (default: 0.9)
-     * @param {number} options.pitch - Speech pitch (default: 1)
-     * @param {number} options.volume - Speech volume (default: 1)
-     * @param {Function} options.onEnd - Callback when playback ends
+     * @param {string} [options.lang] - Language code (default: 'en-US')
+     * @param {number} [options.rate] - Speech rate (default: 0.9)
+     * @param {number} [options.pitch] - Speech pitch (default: 1)
+     * @param {number} [options.volume] - Speech volume (default: 1)
+     * @param {string} [options.voiceName] - Specific voice name to use
+     * @param {Function} [options.onEnd] - Callback when playback ends
      */
     play(text, options = {}) {
         if (!text || !this.synth) return

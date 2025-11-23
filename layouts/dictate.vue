@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, onUnmounted } from 'vue'
 import { TTSPlayer } from '../utils/tts.js'
-import { ChevronLeft, Play, Pause, ChevronRight, RotateCcw, Volume2 } from 'lucide-vue-next'
+import { splitIntoSentences } from '../utils/textSplitter'
+import DictationControls from '../components/DictationControls.vue'
 
 const props = defineProps<{
   content?: string
@@ -52,49 +53,6 @@ const parsedContent = computed(() => {
   
   return blocks
 })
-
-// Smart sentence splitting function for a single text block
-function splitIntoSentences(text: string): string[] {
-  if (!text) return []
-  
-  // Common abbreviations that shouldn't trigger sentence breaks
-  const abbreviations = ['Mr.', 'Mrs.', 'Ms.', 'Dr.', 'Prof.', 'Sr.', 'Jr.', 
-                         'etc.', 'e.g.', 'i.e.', 'U.S.', 'U.K.', 'vs.', 'Inc.', 'Ltd.']
-  
-  // Replace abbreviations with placeholders
-  let processed = text
-  abbreviations.forEach((abbr, idx) => {
-    const regex = new RegExp(abbr.replace('.', '\\.'), 'gi')
-    processed = processed.replace(regex, `__ABBR${idx}__`)
-  })
-  
-  // Split by sentence-ending punctuation (English and Chinese)
-  // Match: any characters followed by .!?。！？； and optional quotes
-  const sentenceRegex = /[^.!?。！？；]+[.!?。！？；]+["']?/g
-  const matches = processed.match(sentenceRegex) || []
-  
-  // Restore abbreviations and clean up
-  const sentences = matches.map(sent => {
-    let restored = sent
-    abbreviations.forEach((abbr, idx) => {
-      restored = restored.replace(`__ABBR${idx}__`, abbr)
-    })
-    return restored.trim()
-  }).filter(s => s.length > 0)
-  
-  // Handle remaining text without ending punctuation
-  const lastMatch = matches.join('')
-  const remaining = processed.substring(lastMatch.length).trim()
-  if (remaining) {
-    let restored = remaining
-    abbreviations.forEach((abbr, idx) => {
-      restored = restored.replace(`__ABBR${idx}__`, abbr)
-    })
-    sentences.push(restored)
-  }
-  
-  return sentences
-}
 
 // Parse content into paragraphs with sentences for sentence mode
 const paragraphsWithSentences = computed(() => {
@@ -330,91 +288,18 @@ onUnmounted(() => {
     </div>
     
     <!-- Bottom Control Bar -->
-    <div class="bottom-controls">
-      <div class="bottom-controls-layout">
-        <!-- Left: Switch -->
-        <div class="left-controls">
-          <div class="switch-wrapper">
-            <label class="switch">
-              <input type="checkbox" v-model="isContinuousPlay">
-              <span class="slider round"></span>
-            </label>
-            <span class="switch-text">连续播放</span>
-          </div>
-        </div>
-        
-        <!-- Center: Navigation buttons -->
-        <div class="navigation-controls">
-          <button 
-            @click="playPreviousSentence"
-            :disabled="currentSentenceIndex === 0 || isPlaying"
-            class="nav-btn"
-            title="上一句"
-          >
-            <ChevronLeft :size="18" />
-            上一句
-          </button>
-          
-          <button 
-            @click="togglePlayPause"
-            class="nav-btn play-btn"
-            :class="{ 'playing': isPlaying }"
-            :title="isPlaying ? '停止' : '播放'"
-          >
-            <component :is="isPlaying ? Pause : Play" :size="18" />
-            {{ isPlaying ? '停止' : '播放' }}
-          </button>
-          
-          <button 
-            @click="playNextSentence"
-            :disabled="currentSentenceIndex === allSentences.length - 1 || isPlaying"
-            class="nav-btn"
-            title="下一句"
-          >
-            下一句
-            <ChevronRight :size="18" />
-          </button>
-          
-          <button 
-            @click="repeatCurrentSentence"
-            :disabled="isPlaying"
-            class="nav-btn repeat-btn-control"
-            title="重复当前句"
-          >
-            <RotateCcw :size="18" />
-            重复
-          </button>
-          
-          <button 
-            @click="playFullText"
-            :disabled="isPlaying"
-            class="nav-btn full-text-btn"
-            title="播放全文"
-          >
-            <Volume2 :size="18" />
-            播放全文
-          </button>
-        </div>
-        
-        <!-- Right: Auto-repeat settings -->
-        <div class="right-controls">
-          <!-- Auto-repeat selector -->
-          <div class="auto-repeat-compact">
-            <span class="repeat-label">重复:</span>
-            <button 
-              v-for="count in [1, 2, 3]" 
-              :key="count"
-              @click="autoRepeatCount = count"
-              class="repeat-btn-compact"
-              :class="{ 'active': autoRepeatCount === count }"
-              :title="`重复 ${count} 次`"
-            >
-              {{ count }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <DictationControls
+      :is-playing="isPlaying"
+      :can-prev="currentSentenceIndex > 0"
+      :can-next="currentSentenceIndex < allSentences.length - 1"
+      v-model:auto-repeat-count="autoRepeatCount"
+      v-model:is-continuous-play="isContinuousPlay"
+      @prev="playPreviousSentence"
+      @toggle="togglePlayPause"
+      @next="playNextSentence"
+      @repeat="repeatCurrentSentence"
+      @play-full="playFullText"
+    />
   </div>
 </template>
 
