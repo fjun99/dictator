@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onUnmounted } from 'vue'
 import { TTSPlayer } from '../utils/tts.js'
+import { ChevronLeft, Play, Pause, ChevronRight, RotateCcw, Volume2 } from 'lucide-vue-next'
 
 const props = defineProps<{
   content?: string
@@ -296,7 +297,8 @@ onUnmounted(() => {
             class="nav-btn"
             title="上一句"
           >
-            ◀ 上一句
+            <ChevronLeft :size="18" />
+            上一句
           </button>
           
           <button 
@@ -305,7 +307,8 @@ onUnmounted(() => {
             :class="{ 'playing': isPlaying }"
             :title="isPlaying ? '停止' : '播放'"
           >
-            {{ isPlaying ? '⏸️ 停止' : '▶️ 播放' }}
+            <component :is="isPlaying ? Pause : Play" :size="18" />
+            {{ isPlaying ? '停止' : '播放' }}
           </button>
           
           <button 
@@ -314,7 +317,8 @@ onUnmounted(() => {
             class="nav-btn"
             title="下一句"
           >
-            下一句 ▶
+            下一句
+            <ChevronRight :size="18" />
           </button>
           
           <button 
@@ -323,7 +327,8 @@ onUnmounted(() => {
             class="nav-btn repeat-btn-control"
             title="重复当前句"
           >
-            🔄 重复
+            <RotateCcw :size="18" />
+            重复
           </button>
           
           <button 
@@ -332,7 +337,8 @@ onUnmounted(() => {
             class="nav-btn full-text-btn"
             title="播放全文"
           >
-            🔊 播放全文
+            <Volume2 :size="18" />
+            播放全文
           </button>
         </div>
         
@@ -520,15 +526,20 @@ onUnmounted(() => {
 }
 
 .nav-btn {
-  padding: 0.7rem 1.5rem;
+  padding: 0.5rem 0.8rem;
   background: #f3f4f6;
   border: 2px solid #e5e7eb;
-  border-radius: 0.75rem;
-  font-size: 0.95rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   color: #374151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 85px;
 }
 
 .nav-btn:hover:not(:disabled) {
@@ -550,7 +561,7 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
   border-color: #10b981;
-  padding: 0.7rem 2rem;
+  min-width: 75px;
 }
 
 .nav-btn.play-btn:hover:not(:disabled) {
