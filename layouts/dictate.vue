@@ -139,12 +139,11 @@ const allSentences = computed(() => {
   return result
 })
 
-// Sentence-by-sentence playback state
-const playMode = ref<'full' | 'sentence'>('full')
+// Sentence-by-sentence playback state (always in sentence mode now)
 const currentSentenceIndex = ref(0)
 const autoRepeatCount = ref(2) // Default to 2 repeats
 const currentRepeatIndex = ref(0)
-const isSentencePlaying = ref(false)
+const isSentencePlaying = ref(true) // Show underline on first sentence by default
 
 // TTS functionality
 const ttsPlayer = new TTSPlayer()
@@ -156,25 +155,14 @@ ttsPlayer.setStateChangeCallback((playing) => {
   // This keeps the highlight visible during all repeats
 })
 
-// Play full text
+// Play full text (will be a button in the control bar)
 function playFullText() {
   if (!props.content) return
-  playMode.value = 'full'
-  currentSentenceIndex.value = 0
   
   ttsPlayer.play(props.content, {
     lang: 'en-US',
     rate: 0.9
   })
-}
-
-// Switch to sentence mode
-function switchToSentenceMode() {
-  playMode.value = 'sentence'
-  currentSentenceIndex.value = 0
-  currentRepeatIndex.value = 0
-  isSentencePlaying.value = true // Show underline on first sentence
-  ttsPlayer.stop()
 }
 
 // Play a specific sentence with auto-repeat
@@ -254,98 +242,46 @@ onUnmounted(() => {
 
 <template>
   <div class="slidev-layout dictate-layout">
-    <!-- Top Control Bar -->
-    <div class="top-controls">
-      <!-- Left: Mode toggle buttons (always visible) -->
-      <div class="mode-controls">
-        <button 
-          @click="playFullText" 
-          class="mode-btn"
-          :class="{ 'active': playMode === 'full' && isPlaying }"
-          :title="'播放全文'"
-        >
-          🔊 播放全文
-        </button>
-        <button 
-          @click="switchToSentenceMode" 
-          class="mode-btn"
-          :class="{ 'active': playMode === 'sentence' }"
-          :title="'逐句播放模式'"
-        >
-          📝 逐句模式
-        </button>
-      </div>
-      
-      <!-- Right: Auto-repeat settings (only visible in sentence mode) -->
-      <div v-if="playMode === 'sentence'" class="auto-repeat-control">
-        <span class="control-label">自动重复:</span>
-        <button 
-          v-for="count in [1, 2, 3]" 
-          :key="count"
-          @click="autoRepeatCount = count"
-          class="repeat-btn"
-          :class="{ 'active': autoRepeatCount === count }"
-        >
-          {{ count }}次
-        </button>
-      </div>
-    </div>
-    
     <!-- Content Area with Sentence Highlighting -->
-    <div class="dictate-content" :class="{ 'sentence-mode': playMode === 'sentence' }">
-      <template v-if="playMode === 'sentence'">
-        <!-- Sentence-by-sentence view with paragraph structure -->
-        <template v-for="(para, pIndex) in paragraphsWithSentences" :key="pIndex">
-          <p v-if="para.type === 'paragraph'" class="dictate-paragraph">
-            <span 
-              v-for="sent in para.sentences" 
-              :key="sent.globalIndex"
-              class="sentence"
-              :class="{
-                'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
-                'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
-                'clickable': true
-              }"
-              @click="onSentenceClick(sent.globalIndex)"
-              :title="`点击播放第 ${sent.globalIndex + 1} 句`"
-            >
-              {{ sent.text }}
-            </span>
-          </p>
-          <ul v-else-if="para.type === 'list'" class="dictate-list">
-            <li 
-              v-for="sent in para.sentences" 
-              :key="sent.globalIndex"
-              class="sentence"
-              :class="{
-                'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
-                'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
-                'clickable': true
-              }"
-              @click="onSentenceClick(sent.globalIndex)"
-            >
-              {{ sent.text }}
-            </li>
-          </ul>
-        </template>
-      </template>
-      <template v-else>
-        <!-- Original block-based view for full playback -->
-        <template v-for="(block, index) in parsedContent" :key="index">
-          <p v-if="block.type === 'paragraph'" class="dictate-paragraph">
-            {{ block.content.join(' ') }}
-          </p>
-          <ul v-else-if="block.type === 'list'" class="dictate-list">
-            <li v-for="(item, itemIndex) in block.content" :key="itemIndex">
-              {{ item }}
-            </li>
-          </ul>
-        </template>
+    <div class="dictate-content sentence-mode">
+      <!-- Sentence-by-sentence view with paragraph structure -->
+      <template v-for="(para, pIndex) in paragraphsWithSentences" :key="pIndex">
+        <p v-if="para.type === 'paragraph'" class="dictate-paragraph">
+          <span 
+            v-for="sent in para.sentences" 
+            :key="sent.globalIndex"
+            class="sentence"
+            :class="{
+              'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
+              'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
+              'clickable': true
+            }"
+            @click="onSentenceClick(sent.globalIndex)"
+            :title="`点击播放第 ${sent.globalIndex + 1} 句`"
+          >
+            {{ sent.text }}
+          </span>
+        </p>
+        <ul v-else-if="para.type === 'list'" class="dictate-list">
+          <li 
+            v-for="sent in para.sentences" 
+            :key="sent.globalIndex"
+            class="sentence"
+            :class="{
+              'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
+              'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
+              'clickable': true
+            }"
+            @click="onSentenceClick(sent.globalIndex)"
+          >
+            {{ sent.text }}
+          </li>
+        </ul>
       </template>
     </div>
     
-    <!-- Bottom Control Bar (only in sentence mode) -->
-    <div v-if="playMode === 'sentence'" class="bottom-controls">
+    <!-- Bottom Control Bar -->
+    <div class="bottom-controls">
       <div class="bottom-controls-layout">
         <!-- Left: Sentence count -->
         <div class="sentence-info">
@@ -389,13 +325,38 @@ onUnmounted(() => {
           >
             🔄 重复
           </button>
+          
+          <button 
+            @click="playFullText"
+            :disabled="isPlaying"
+            class="nav-btn full-text-btn"
+            title="播放全文"
+          >
+            🔊 播放全文
+          </button>
         </div>
         
-        <!-- Right: Repeat progress -->
-        <div class="repeat-info-container">
-          <span v-if="isPlaying" class="repeat-info">
-            第 {{ currentRepeatIndex }} / {{ autoRepeatCount }} 遍
-          </span>
+        <!-- Right: Auto-repeat settings and progress -->
+        <div class="right-controls">
+          <!-- Auto-repeat selector -->
+          <div class="auto-repeat-compact">
+            <span class="repeat-label">重复:</span>
+            <button 
+              v-for="count in [1, 2, 3]" 
+              :key="count"
+              @click="autoRepeatCount = count"
+              class="repeat-btn-compact"
+              :class="{ 'active': autoRepeatCount === count }"
+              :title="`重复 ${count} 次`"
+            >
+              {{ count }}
+            </button>
+          </div>
+          
+          <!-- Repeat progress (always visible) -->
+          <div class="repeat-info-display">
+            第 {{ isPlaying ? currentRepeatIndex : 0 }} / {{ autoRepeatCount }} 遍
+          </div>
         </div>
       </div>
     </div>
@@ -409,87 +370,6 @@ onUnmounted(() => {
   flex-direction: column;
   height: 100%;
   padding: 1rem;
-}
-
-/* Top Controls */
-.top-controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.auto-repeat-control {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.control-label {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: #6b7280;
-}
-
-.repeat-btn {
-  padding: 0.4rem 0.8rem;
-  background: #f3f4f6;
-  border: 2px solid #e5e7eb;
-  border-radius: 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.repeat-btn:hover {
-  background: #e5e7eb;
-  border-color: #d1d5db;
-}
-
-.repeat-btn.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-color: #667eea;
-}
-
-.mode-controls {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.mode-btn {
-  padding: 0.6rem 1.2rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 1.5rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-}
-
-.mode-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-.mode-btn.active {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.85;
-  }
 }
 
 /* Content Area */
@@ -575,18 +455,60 @@ onUnmounted(() => {
   min-width: 80px;
 }
 
-.repeat-info-container {
+.right-controls {
   flex: 0 0 auto;
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-align: right;
-  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
   min-width: 100px;
 }
 
-.repeat-info {
+.auto-repeat-compact {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.repeat-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
+  margin-right: 0.2rem;
+}
+
+.repeat-btn-compact {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: #f3f4f6;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.repeat-btn-compact:hover {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+}
+
+.repeat-btn-compact.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-color: #667eea;
+}
+
+.repeat-info-display {
+  font-size: 0.8rem;
+  font-weight: 600;
   color: #f59e0b;
-  font-size: 0.85rem;
+  text-align: right;
 }
 
 .navigation-controls {
@@ -660,5 +582,16 @@ onUnmounted(() => {
 .nav-btn.repeat-btn-control:hover:not(:disabled) {
   background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
   border-color: #d97706;
+}
+
+.nav-btn.full-text-btn {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: white;
+  border-color: #8b5cf6;
+}
+
+.nav-btn.full-text-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  border-color: #7c3aed;
 }
 </style>
