@@ -258,7 +258,6 @@ onUnmounted(() => {
               'clickable': true
             }"
             @click="onSentenceClick(sent.globalIndex)"
-            :title="`点击播放第 ${sent.globalIndex + 1} 句`"
           >
             {{ sent.text }}
           </span>
