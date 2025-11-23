@@ -34,6 +34,7 @@ export class TTSPlayer {
             rate = 0.9,
             pitch = 1,
             volume = 1,
+            voiceName = null, // 可以指定具体的语音名称，如 'Google US English'
             onEnd = null
         } = options
 
@@ -43,6 +44,18 @@ export class TTSPlayer {
         this.utterance.rate = rate
         this.utterance.pitch = pitch
         this.utterance.volume = volume
+
+        // 选择语音
+        const voices = this.synth.getVoices()
+        if (voiceName) {
+            // 按名称选择
+            const voice = voices.find(v => v.name === voiceName)
+            if (voice) this.utterance.voice = voice
+        } else {
+            // 选择第一个匹配语言的语音
+            const voice = voices.find(v => v.lang === lang)
+            if (voice) this.utterance.voice = voice
+        }
 
         this.utterance.onstart = () => {
             this.isPlaying = true

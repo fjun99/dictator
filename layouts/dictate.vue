@@ -162,7 +162,8 @@ function playFullText() {
   
   ttsPlayer.play(props.content, {
     lang: 'en-US',
-    rate: 0.9
+    rate: 0.9,
+    voiceName: 'Google US English'
   })
 }
 
@@ -190,6 +191,7 @@ function playCurrentRepeat() {
   ttsPlayer.play(sentence, {
     lang: 'en-US',
     rate: 0.9,
+    voiceName: 'Google US English',
     onEnd: () => {
       // Wait 500ms before next repeat
       setTimeout(() => {

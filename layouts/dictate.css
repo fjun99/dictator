@@ -16,7 +16,7 @@
 }
 
 .dictate-content.sentence-mode {
-    padding: 1.5rem 4rem;
+    padding: 2rem 6rem;
     background: #fafafa;
     border-radius: 0.5rem;
 }
@@ -42,7 +42,7 @@
     text-decoration-color: #f59e0b;
     /* orange */
     text-decoration-thickness: 1.5px;
-    text-underline-offset: 4px;
+    text-underline-offset: 6px;
 }
 
 /* Current sentence when actively playing - thick underline */
