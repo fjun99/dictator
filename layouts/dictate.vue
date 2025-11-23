@@ -154,19 +154,22 @@ const ttsPlayer = new TTSPlayer()
 const isPlaying = ref(false)
 
 ttsPlayer.setStateChangeCallback((playing) => {
-  isPlaying.value = playing
-  // Don't reset isSentencePlaying here - let playCurrentRepeat handle it
-  // This keeps the highlight visible during all repeats
+  // We manage isPlaying manually to keep button state consistent during repeats
+  // isPlaying.value = playing
 })
 
 // Play full text (will be a button in the control bar)
 function playFullText() {
   if (!props.content) return
   
+  isPlaying.value = true
   ttsPlayer.play(props.content, {
     lang: 'en-US',
     rate: 0.9,
-    voiceName: 'Google US English'
+    voiceName: 'Google US English',
+    onEnd: () => {
+      isPlaying.value = false
+    }
   })
 }
 
@@ -183,6 +186,7 @@ function playSentenceWithRepeat(index: number) {
   currentRepeatIndex.value = 0
   isSentencePlaying.value = true
   shouldContinue.value = true
+  isPlaying.value = true
   
   playCurrentRepeat()
 }
@@ -203,7 +207,10 @@ function playCurrentRepeat() {
     rate: 0.9,
     voiceName: 'Google US English',
     onEnd: () => {
-      if (!shouldContinue.value) return
+      if (!shouldContinue.value) {
+        isPlaying.value = false
+        return
+      }
 
       const duration = Date.now() - startTime
 
@@ -219,6 +226,8 @@ function playCurrentRepeat() {
         playbackTimer.value = setTimeout(() => {
           playNextSentence()
         }, delay)
+      } else {
+        isPlaying.value = false
       }
     }
   })
@@ -250,6 +259,7 @@ function togglePlayPause() {
       playbackTimer.value = null
     }
     ttsPlayer.stop()
+    isPlaying.value = false
   } else {
     playSentenceWithRepeat(currentSentenceIndex.value)
   }
