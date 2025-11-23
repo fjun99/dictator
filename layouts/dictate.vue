@@ -145,6 +145,9 @@ const currentSentenceIndex = ref(0)
 const autoRepeatCount = ref(2) // Default to 2 repeats
 const currentRepeatIndex = ref(0)
 const isSentencePlaying = ref(true) // Show underline on first sentence by default
+const isContinuousPlay = ref(false) // Continuous playback mode
+const playbackTimer = ref<any>(null) // Timer for delays
+const shouldContinue = ref(true) // Flag to control auto-progression
 
 // TTS functionality
 const ttsPlayer = new TTSPlayer()
@@ -169,11 +172,17 @@ function playFullText() {
 
 // Play a specific sentence with auto-repeat
 function playSentenceWithRepeat(index: number) {
+  if (playbackTimer.value) {
+    clearTimeout(playbackTimer.value)
+    playbackTimer.value = null
+  }
+
   if (index < 0 || index >= allSentences.value.length) return
   
   currentSentenceIndex.value = index
   currentRepeatIndex.value = 0
   isSentencePlaying.value = true
+  shouldContinue.value = true
   
   playCurrentRepeat()
 }
@@ -187,19 +196,30 @@ function playCurrentRepeat() {
   
   const sentence = allSentences.value[currentSentenceIndex.value].text
   currentRepeatIndex.value++
+  const startTime = Date.now()
   
   ttsPlayer.play(sentence, {
     lang: 'en-US',
     rate: 0.9,
     voiceName: 'Google US English',
     onEnd: () => {
-      // Wait 500ms before next repeat
-      setTimeout(() => {
-        if (currentRepeatIndex.value < autoRepeatCount.value) {
+      if (!shouldContinue.value) return
+
+      const duration = Date.now() - startTime
+
+      if (currentRepeatIndex.value < autoRepeatCount.value) {
+        // Wait 500ms before next repeat
+        playbackTimer.value = setTimeout(() => {
           playCurrentRepeat()
-        }
-        // Don't reset isSentencePlaying - keep underline visible
-      }, 500)
+        }, 500)
+      } else if (isContinuousPlay.value) {
+        // Finished repeats, check continuous play
+        // Wait sentence duration * 2
+        const delay = duration * 2
+        playbackTimer.value = setTimeout(() => {
+          playNextSentence()
+        }, delay)
+      }
     }
   })
 }
@@ -224,6 +244,11 @@ function repeatCurrentSentence() {
 function togglePlayPause() {
   if (isPlaying.value) {
     // Stop current playback but keep the underline
+    shouldContinue.value = false
+    if (playbackTimer.value) {
+      clearTimeout(playbackTimer.value)
+      playbackTimer.value = null
+    }
     ttsPlayer.stop()
   } else {
     playSentenceWithRepeat(currentSentenceIndex.value)
@@ -237,6 +262,10 @@ function onSentenceClick(index: number) {
 
 // Cleanup
 onUnmounted(() => {
+  shouldContinue.value = false
+  if (playbackTimer.value) {
+    clearTimeout(playbackTimer.value)
+  }
   ttsPlayer.cleanup()
 })
 </script>
@@ -244,48 +273,64 @@ onUnmounted(() => {
 <template>
   <div class="slidev-layout dictate-layout">
     <!-- Content Area with Sentence Highlighting -->
-    <div class="dictate-content sentence-mode">
-      <!-- Sentence-by-sentence view with paragraph structure -->
-      <template v-for="(para, pIndex) in paragraphsWithSentences" :key="pIndex">
-        <p v-if="para.type === 'paragraph'" class="dictate-paragraph">
-          <span 
-            v-for="sent in para.sentences" 
-            :key="sent.globalIndex"
-            class="sentence"
-            :class="{
-              'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
-              'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
-              'clickable': true
-            }"
-            @click="onSentenceClick(sent.globalIndex)"
-          >
-            {{ sent.text }}
-          </span>
-        </p>
-        <ul v-else-if="para.type === 'list'" class="dictate-list">
-          <li 
-            v-for="sent in para.sentences" 
-            :key="sent.globalIndex"
-            class="sentence"
-            :class="{
-              'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
-              'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
-              'clickable': true
-            }"
-            @click="onSentenceClick(sent.globalIndex)"
-          >
-            {{ sent.text }}
-          </li>
-        </ul>
-      </template>
+    <div class="dictate-content-wrapper">
+      <div class="dictate-content sentence-mode">
+        <!-- Sentence-by-sentence view with paragraph structure -->
+        <template v-for="(para, pIndex) in paragraphsWithSentences" :key="pIndex">
+          <p v-if="para.type === 'paragraph'" class="dictate-paragraph">
+            <span 
+              v-for="sent in para.sentences" 
+              :key="sent.globalIndex"
+              class="sentence"
+              :class="{
+                'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
+                'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
+                'clickable': true
+              }"
+              @click="onSentenceClick(sent.globalIndex)"
+            >
+              {{ sent.text }}
+            </span>
+          </p>
+          <ul v-else-if="para.type === 'list'" class="dictate-list">
+            <li 
+              v-for="sent in para.sentences" 
+              :key="sent.globalIndex"
+              class="sentence"
+              :class="{
+                'current': sent.globalIndex === currentSentenceIndex && isSentencePlaying,
+                'playing': sent.globalIndex === currentSentenceIndex && isSentencePlaying && isPlaying,
+                'clickable': true
+              }"
+              @click="onSentenceClick(sent.globalIndex)"
+            >
+              {{ sent.text }}
+            </li>
+          </ul>
+        </template>
+      </div>
+      
+      <!-- Info Overlays -->
+      <div class="content-info-overlay left">
+        句子 {{ currentSentenceIndex + 1 }} / {{ allSentences.length }}
+      </div>
+      <div class="content-info-overlay right">
+        第 {{ isPlaying ? currentRepeatIndex : 0 }} / {{ autoRepeatCount }} 遍
+      </div>
     </div>
     
     <!-- Bottom Control Bar -->
     <div class="bottom-controls">
       <div class="bottom-controls-layout">
-        <!-- Left: Sentence count -->
-        <div class="sentence-info">
-          句子 {{ currentSentenceIndex + 1 }} / {{ allSentences.length }}
+        <!-- Left: Switch -->
+        <div class="left-controls">
+          <div class="switch-wrapper">
+            <label class="switch">
+              <input type="checkbox" v-model="isContinuousPlay">
+              <span class="slider round"></span>
+            </label>
+            <span class="switch-text">连续播放</span>
+          </div>
         </div>
         
         <!-- Center: Navigation buttons -->
@@ -341,7 +386,7 @@ onUnmounted(() => {
           </button>
         </div>
         
-        <!-- Right: Auto-repeat settings and progress -->
+        <!-- Right: Auto-repeat settings -->
         <div class="right-controls">
           <!-- Auto-repeat selector -->
           <div class="auto-repeat-compact">
@@ -356,11 +401,6 @@ onUnmounted(() => {
             >
               {{ count }}
             </button>
-          </div>
-          
-          <!-- Repeat progress (always visible) -->
-          <div class="repeat-info-display">
-            第 {{ isPlaying ? currentRepeatIndex : 0 }} / {{ autoRepeatCount }} 遍
           </div>
         </div>
       </div>
