@@ -41,6 +41,14 @@ defineEmits<{
       <!-- Center: Navigation buttons -->
       <div class="navigation-controls">
         <button 
+          @click="$emit('playFull')"
+          :disabled="isPlaying"
+          class="nav-btn full-text-btn"
+        >
+          <Volume2 :size="18" />
+          播放全文
+        </button>        
+        <button 
           @click="$emit('prev')"
           :disabled="!canPrev || isPlaying"
           class="nav-btn"
@@ -55,7 +63,7 @@ defineEmits<{
           :class="{ 'playing': isPlaying }"
         >
           <component :is="isPlaying ? Pause : Play" :size="18" />
-          {{ isPlaying ? '停止' : '播放' }}
+          {{ isPlaying ? '停止播放' : '单句播放' }}
         </button>
         
         <button 
@@ -76,21 +84,14 @@ defineEmits<{
           重复
         </button>
         
-        <button 
-          @click="$emit('playFull')"
-          :disabled="isPlaying"
-          class="nav-btn full-text-btn"
-        >
-          <Volume2 :size="18" />
-          播放全文
-        </button>
+
       </div>
       
       <!-- Right: Auto-repeat settings -->
       <div class="right-controls">
         <!-- Auto-repeat selector -->
         <div class="auto-repeat-compact">
-          <span class="repeat-label">重复:</span>
+          <span class="repeat-label">重复次数:</span>
           <button 
             v-for="count in [1, 2, 3]" 
             :key="count"
@@ -112,9 +113,10 @@ defineEmits<{
 .bottom-controls {
     /* margin-top: 1.5rem; */
     padding: 1.5rem 1rem 2.5rem 1rem;
-    background-color: #374151;
+    background: linear-gradient(180deg, #374151 0%, #2a323d 50%, #1f2937 100%);
     color: #ffffff;
-    /* border-top: 2px solid #e5e7eb; */
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 .bottom-controls-layout {
@@ -162,8 +164,10 @@ defineEmits<{
     width: 28px;
     height: 28px;
     padding: 0;
-    background: #4b5563;
-    border: 1px solid #667eea;
+    background: linear-gradient(180deg, #4b5563 0%, #374151 100%);
+    border: 1px solid #4b5563;
+    border-top-color: #6b7280;
+    border-bottom-color: #1f2937;
     border-radius: 0.35rem;
     font-size: 0.8rem;
     font-weight: 600;
@@ -172,14 +176,16 @@ defineEmits<{
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 
 
 .repeat-btn-compact.active {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
     color: white;
     border-color: #667eea;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .repeat-info-display {
@@ -292,32 +298,53 @@ input:checked + .slider:before {
 
 /* Navigation buttons (prev, next, repeat, full-text) - consistent dark style */
 .nav-btn:not(.play-btn) {
-    background: #4b5563;
+    background: linear-gradient(180deg, #4b5563 0%, #374151 100%);
     color: #ffffff;
-    border-color: #6b7280;
+    border: 1px solid #4b5563;
+    border-top-color: #6b7280;
+    border-bottom-color: #1f2937;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .nav-btn:not(.play-btn):hover:not(:disabled) {
-    background: #6b7280;
-    border-color: #9ca3af;
+    background: linear-gradient(180deg, #5a667a 0%, #424b5c 100%);
+    border-color: #4b5563;
+    border-top-color: #6b7280;
+    border-bottom-color: #1f2937;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .nav-btn.play-btn {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
     color: white;
-    border-color: #10b981;
+    border: 1px solid #059669;
+    border-top-color: #34d399;
+    border-bottom-color: #047857;
     min-width: 75px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .nav-btn.play-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    background: linear-gradient(180deg, #34d399 0%, #059669 100%);
     border-color: #059669;
+    border-top-color: #34d399;
+    border-bottom-color: #047857;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .nav-btn.play-btn.playing {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    border-color: #ef4444;
+    background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+    border: 1px solid #b91c1c;
+    border-top-color: #f87171;
+    border-bottom-color: #991b1b;
     animation: playing-pulse 1.5s infinite;
+}
+
+.nav-btn.play-btn.playing:hover:not(:disabled) {
+    background: linear-gradient(180deg, #f87171 0%, #b91c1c 100%);
+    border-color: #b91c1c;
+    border-top-color: #f87171;
+    border-bottom-color: #991b1b;
 }
 
 @keyframes playing-pulse {
